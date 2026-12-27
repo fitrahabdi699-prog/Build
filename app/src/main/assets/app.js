@@ -409,6 +409,7 @@ function openPlayer(id, type, title, season = 1, episode = 1) {
   document.body.style.overflow = 'hidden';
   document.getElementById('playerTitle').textContent = title + (type === 'tv' ? ` — S${season} E${episode}` : '');
 
+  updateSeriesNav(id, type, season, episode, title);
   saveHistory(id, type, season, episode);
   updateSourceBar(playerSourceIndex);
   loadSourceAuto(id, type, season, episode, playerSourceIndex);
@@ -421,7 +422,7 @@ function updateSourceBar(idx) {
   const counterEl = document.getElementById('sourceCounterEl');
   const prevBtn   = document.getElementById('sourcePrevBtn');
   const nextBtn   = document.getElementById('sourceNextBtn');
-  if (nameEl)    { nameEl.style.opacity = '0.4'; setTimeout(() => { nameEl.textContent = sources[idx] ? sources[idx].name : '—'; nameEl.style.opacity = '1'; }, 150); }
+  if (nameEl)    { nameEl.style.opacity = '0.4'; setTimeout(() => { nameEl.textContent = sources[idx] ? `Sumber ${idx + 1}` : '—'; nameEl.style.opacity = '1'; }, 150); }
   if (counterEl) counterEl.textContent = sources.length ? `${idx + 1}/${sources.length}` : '';
   if (prevBtn)   prevBtn.disabled = idx <= 0;
   if (nextBtn)   nextBtn.disabled = idx >= sources.length - 1;
@@ -793,3 +794,82 @@ document.addEventListener('keydown', e => {
     document.getElementById('searchInput').focus();
   }
 });
+
+// Series navigation: metadata from TMDB, not the embedded player.
+let seriesNavVersion = 0;
+let seriesSeasons = [];
+let seriesTitle = '';
+let seriesEpisodeCache = {};
+async function updateSeriesNav(id, type, season, episode, title) {
+  const version = ++seriesNavVersion;
+  const nav = document.getElementById('seriesNav');
+  nav.style.display = 'none';
+  if (type !== 'tv') return;
+  seriesTitle = title;
+  const seasonSel = document.getElementById('playerSeasonSelect');
+  const epSel = document.getElementById('playerEpisodeSelect');
+  const prev = document.getElementById('prevEpisodeBtn');
+  const next = document.getElementById('nextEpisodeBtn');
+  nav.style.display = 'flex';
+  seasonSel.replaceChildren(new Option('Memuat...', ''));
+  epSel.replaceChildren(new Option('Memuat...', ''));
+  prev.disabled = next.disabled = true;
+  const valid = () => version === seriesNavVersion && document.getElementById('playerModal').classList.contains('open');
+  const episodes = async (n) => {
+    const key = `${id}:${n}`;
+    if (!seriesEpisodeCache[key]) {
+      const data = await tmdb(`/tv/${id}/season/${n}`);
+      seriesEpisodeCache[key] = (data.episodes || []).filter(e => e.episode_number > 0).sort((a,b) => a.episode_number-b.episode_number);
+    }
+    return seriesEpisodeCache[key];
+  };
+  const go = (s, e) => {
+    if (!valid()) return;
+    openPlayer(id, 'tv', seriesTitle, s, e);
+  };
+  const fill = async (n, selected) => {
+    epSel.disabled = true;
+    prev.disabled = next.disabled = true;
+    const list = await episodes(n);
+    if (!valid() || Number(seasonSel.value) !== n) return;
+    epSel.replaceChildren(...list.map(e => new Option(`Episode ${e.episode_number}`, String(e.episode_number))));
+    if (selected && list.some(e => e.episode_number === selected)) epSel.value = String(selected);
+    epSel.disabled = !list.length;
+    const update = () => {
+      const e = Number(epSel.value), i = list.findIndex(x => x.episode_number === e);
+      const si = seriesSeasons.indexOf(n);
+      prev.disabled = i < 0 || (i === 0 && si <= 0);
+      next.disabled = i < 0 || (i === list.length - 1 && si === seriesSeasons.length - 1);
+      prev.onclick = async () => {
+        if (i > 0) go(n, list[i-1].episode_number);
+        else if (si > 0) { try { const a = await episodes(seriesSeasons[si-1]); if (a.length) go(seriesSeasons[si-1], a[a.length-1].episode_number); } catch { showToast('Gagal memuat episode', 'error'); } }
+      };
+      next.onclick = async () => {
+        if (i >= 0 && i < list.length-1) go(n, list[i+1].episode_number);
+        else if (si < seriesSeasons.length-1) { try { const a = await episodes(seriesSeasons[si+1]); if (a.length) go(seriesSeasons[si+1], a[0].episode_number); } catch { showToast('Gagal memuat episode', 'error'); } }
+      };
+    };
+    epSel.onchange = () => { if (epSel.value) go(n, Number(epSel.value)); };
+    update();
+  };
+  try {
+    const detail = await tmdb(`/tv/${id}`);
+    if (!valid()) return;
+    seriesTitle = detail.name || seriesTitle;
+    seriesSeasons = (detail.seasons || []).map(s => s.season_number).filter(n => n > 0).sort((a,b) => a-b);
+    seasonSel.replaceChildren(...seriesSeasons.map(n => new Option(`Season ${n}`, String(n))));
+    seasonSel.value = String(season);
+    seasonSel.onchange = async () => {
+      const n = Number(seasonSel.value);
+      if (!n) return;
+      try {
+        const list = await episodes(n);
+        if (valid() && Number(seasonSel.value) === n && list.length) go(n, list[0].episode_number);
+        else if (valid() && !list.length) showToast('Episode tidak tersedia', 'error');
+      } catch { showToast('Gagal memuat episode', 'error'); }
+    };
+    await fill(season, episode);
+  } catch (e) {
+    if (valid()) { nav.style.display = 'none'; showToast('Gagal memuat daftar episode', 'error'); }
+  }
+}
