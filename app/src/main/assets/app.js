@@ -426,6 +426,16 @@ function updateSourceBar(idx) {
   if (counterEl) counterEl.textContent = sources.length ? `${idx + 1}/${sources.length}` : '';
   if (prevBtn)   prevBtn.disabled = idx <= 0;
   if (nextBtn)   nextBtn.disabled = idx >= sources.length - 1;
+  const choices = document.getElementById('sourceChoices');
+  if (choices) choices.replaceChildren(...sources.map((_, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'source-choice';
+    button.textContent = `Sumber ${i + 1}`;
+    button.setAttribute('aria-pressed', String(i === idx));
+    button.onclick = () => { if (i !== playerSourceIndex) switchSource(i - playerSourceIndex); };
+    return button;
+  }));
 }
 
 // Manual switch: arah = -1 (prev) atau +1 (next)
@@ -810,7 +820,7 @@ async function updateSeriesNav(id, type, season, episode, title) {
   const epSel = document.getElementById('playerEpisodeSelect');
   const prev = document.getElementById('prevEpisodeBtn');
   const next = document.getElementById('nextEpisodeBtn');
-  nav.style.display = 'flex';
+  nav.style.display = 'grid';
   seasonSel.replaceChildren(new Option('Memuat...', ''));
   epSel.replaceChildren(new Option('Memuat...', ''));
   prev.disabled = next.disabled = true;

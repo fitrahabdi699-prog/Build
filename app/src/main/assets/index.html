@@ -278,28 +278,21 @@
           </div>
         </div>
       </div>
-      <div id="seriesNav" style="display:none; padding:10px; gap:8px; flex-wrap:wrap; align-items:center; justify-content:center; background:#151515; color:white;">
-        <label>Season <select id="playerSeasonSelect" aria-label="Pilih season" style="padding:6px; border-radius:6px;"></select></label>
-        <label>Episode <select id="playerEpisodeSelect" aria-label="Pilih episode" style="padding:6px; border-radius:6px;"></select></label>
-        <button class="player-opt" id="prevEpisodeBtn">‹ Sebelumnya</button>
-        <button class="player-opt" id="nextEpisodeBtn">Berikutnya ›</button>
+      <div id="seriesNav" class="series-panel" style="display:none">
+        <button class="ep-step" id="prevEpisodeBtn" type="button" aria-label="Episode sebelumnya">‹</button>
+        <select id="playerSeasonSelect" aria-label="Pilih season"></select>
+        <select id="playerEpisodeSelect" aria-label="Pilih episode"></select>
+        <button class="ep-step" id="nextEpisodeBtn" type="button" aria-label="Episode berikutnya">›</button>
       </div>
       <!-- SOURCE SWITCHER BAR -->
-      <div class="source-bar source-hidden" id="sourceBar">
-        <button class="source-nav-btn" id="sourcePrevBtn" onclick="switchSource(-1)" title="Sumber sebelumnya">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <div class="source-info">
-          <span class="source-label">Sumber</span>
-          <span class="source-name" id="sourceNameEl">—</span>
-          <span class="source-counter" id="sourceCounterEl"></span>
+      <div class="source-bar" id="sourceBar">
+        <div class="source-picker" role="group" aria-label="Pilih sumber video">
+          <span class="source-label">Sumber video</span>
+          <div id="sourceChoices" class="source-choices"></div>
         </div>
-        <button class="source-nav-btn" id="sourceNextBtn" onclick="switchSource(1)" title="Sumber berikutnya">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
-        </button>
         <button class="player-opt" id="adBtn" onclick="toggleAdblock()"></button>
         <button class="player-opt" onclick="enterLandscapeFullscreen()">Layar penuh</button>
-        <small class="ad-tip">Aplikasi bersifat gratis dan tidak diperjualbelikan. Jika layar penuh tidak berfungsi, aktifkan rotasi otomatis di HP.</small>
+        <small class="ad-tip">Aplikasi bersifat gratis. Kalau error, please disable sandbox: matikan “Blokir iklan” yang aktif.<br>Khusus HP: jika layar penuh tidak berhasil, aktifkan rotasi otomatis di HP.</small>
       </div>
     </div>
   </div>
@@ -399,7 +392,7 @@
         var isOpen = playerModal.classList.contains('open');
 
         // Tampilkan tombol source hanya di HP saat player buka
-        if (btnSrc) btnSrc.style.display = (isOpen && isMobile()) ? 'flex' : 'none';
+        if (btnSrc) btnSrc.style.display = 'none';
 
         if (isOpen) {
           // Delay singkat agar modal sudah fully rendered sebelum request fullscreen
@@ -408,7 +401,7 @@
           exitLandscapeFullscreen();
           // Sembunyikan source bar juga
           var bar = document.getElementById('sourceBar');
-          if (bar) bar.classList.add('source-hidden');
+          if (bar) bar.classList.remove('source-hidden');
           if (btnSrc) btnSrc.classList.remove('active');
         }
       });

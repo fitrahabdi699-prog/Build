@@ -1384,3 +1384,41 @@ button.see-all{background:none;border:0;cursor:pointer}
   .hero-overlay{background:linear-gradient(0deg,var(--bg) 4%,rgba(8,9,12,.6) 40%,transparent 75%)}
 }
 .ad-tip{flex-basis:100%;text-align:center;font-size:11px;color:var(--text2)}
+/* ===== Kontrol player: ringkas & rapi ===== */
+.player-wrap { width:100%; overflow-x:hidden; }
+.player-topbar { gap:10px; }
+.player-topbar-left { flex:1; min-width:0; }
+.player-title { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.player-back, .player-close { flex:0 0 38px; }
+
+.series-panel[hidden], .source-bar [hidden] { display:none !important; }
+.series-panel, #sourceBar { flex:0 0 auto; box-sizing:border-box; width:100%; padding-inline:max(12px, calc((100% - 520px) / 2)); }
+.series-panel { display:grid; grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 44px; gap:8px; padding-block:10px; background:#111218; }
+.series-panel select, .ep-step { box-sizing:border-box; height:42px; min-width:0; border-radius:10px; border:1px solid #32343f; background:#1c1e27; color:#f4f2ee; }
+.series-panel select { width:100%; padding:0 10px; font:600 13px 'Plus Jakarta Sans',sans-serif; }
+.ep-step { font-size:22px; line-height:1; cursor:pointer; }
+.series-panel :disabled { opacity:.35; cursor:not-allowed; }
+.series-panel :focus-visible { outline:2px solid var(--accent2); outline-offset:1px; }
+
+#sourceBar { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding-block:10px 20px; }
+#sourceBar .source-picker { grid-column:1 / -1; }
+#sourceBar .source-label { color:var(--text2); text-transform:none; letter-spacing:0; font-size:12px; }
+#sourceBar .source-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+#sourceBar .source-choice, #sourceBar .player-opt { height:40px; min-height:0; padding:0 6px; border-radius:10px; font:600 13px 'Plus Jakarta Sans',sans-serif; }
+#sourceBar .ad-tip { grid-column:1 / -1; line-height:1.5; }
+
+/* Layar penuh / HP miring: video penuh, tombol disembunyikan */
+#playerModal:fullscreen .series-panel, #playerModal:fullscreen #sourceBar { display:none !important; }
+@media (orientation:landscape) and (max-height:500px) {
+  #playerModal .series-panel, #playerModal #sourceBar { display:none !important; }
+  #playerModal .player-wrap { height:100dvh !important; padding-top:0; gap:0 !important; }
+  #playerModal .player-frame-wrap { flex:1 !important; aspect-ratio:auto !important; }
+}
+
+#sourceBar .source-choice { color:#eee; background:#242430; border:1px solid #41414d; cursor:pointer; }
+#sourceBar .source-choice[aria-pressed="true"] { color:#fff; border-color:var(--accent2); background:#55452b; }
+#sourceBar { transform:none; opacity:1; visibility:visible; pointer-events:auto; min-height:0; }
+@media (max-width:768px) {
+  .player-wrap { justify-content:flex-start !important; overflow-y:auto; gap:0 !important; padding-top:56px; }
+  .player-topbar { background:#101018; }
+}
