@@ -1,6 +1,7 @@
 package com.ngnonton.app;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -84,6 +85,7 @@ public class MainActivity extends Activity {
                         file.endsWith(".js") ? "application/javascript" :
                         file.endsWith(".css") ? "text/css" :
                         file.endsWith(".png") ? "image/png" :
+                        file.endsWith(".webp") ? "image/webp" :
                         file.endsWith(".svg") ? "image/svg+xml" : "application/octet-stream";
                     try { return response(mime, getAssets().open(file)); }
                     catch (IOException e) { return empty(); }
@@ -93,6 +95,13 @@ public class MainActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
+                String h = u.getHost();
+                if (req.isForMainFrame() && req.hasGesture() && "https".equals(u.getScheme())
+                        && ("wa.me".equals(h) || "instagram.com".equals(h))) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); }
+                    catch (android.content.ActivityNotFoundException ignored) { }
+                    return true;
+                }
                 if (req.isForMainFrame()) return !( "https".equals(u.getScheme()) && HOST.equals(u.getHost()));
                 return !"https".equals(u.getScheme()) && !"about".equals(u.getScheme());
             }
